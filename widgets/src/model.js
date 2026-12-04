@@ -44,7 +44,7 @@ export function toGlassData({ cfg, raw, stats, streak, languages, prSummary, ava
         language: r.language,
         langColor: r.langColor,
         stars: r.stars,
-        avatarDataUri: avatars[r.owner] || null,
+        avatarDataUri: r.avatarDataUri || avatars[r.owner] || null,
         total: r.total,
         merged: r.merged,
         open: r.open,

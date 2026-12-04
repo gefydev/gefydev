@@ -124,6 +124,7 @@ export function groupPullRequests(prs = [], { login, maxRepos = 6, lastPerRepo =
     langColor: r.langColor || null,
     stars: r.stars ?? null,
     avatarUrl: r.avatarUrl || null,
+    avatarDataUri: r.avatarDataUri || null,
     total: r.total,
     merged: r.merged,
     open: r.open || 0,

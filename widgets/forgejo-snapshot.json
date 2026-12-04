@@ -1,7 +1,7 @@
 {
   "source": "https://git.xcl.st/xcl/xcl",
   "fetchedAt": "2026-11-27T03:37:32.185Z",
-  "note": "XCL ya no esta en GitHub (451). PRs y stars son por cuenta, van unificados solos. Los commits se cuentan por email porque una misma persona commiteo con varios: se suman todos en un solo numero.",
+  "note": "XCL ya no esta en GitHub (451). PRs y stars van unificados por cuenta. Los totales (48/39) son el ultimo dato bueno de GitHub; los titulos de las ultimas PRs y el reparto open/closed se completan solos con la API de Forgejo (FORGEJO_TOKEN con scope read:repository).",
   "emails": [
     "hi@gefy.dev",
     "71671650+gefydev@users.noreply.github.com",
@@ -27,8 +27,8 @@
       "name": "xcl",
       "url": "https://git.xcl.st/xcl/xcl",
       "stars": 8625,
-      "total": 43,
-      "merged": 35,
+      "total": 48,
+      "merged": 39,
       "open": 0,
       "closed": 8,
       "recent": []
