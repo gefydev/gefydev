@@ -14,8 +14,15 @@ widgets/
     model.js         arma el contrato de datos del diseño (forma de test/fixtures/sample.json)
     glass.js         plantillas SVG (hero, stack, prs, stats, langs, streak) + variantes móviles + marco para el 3D y la snake
     index.js         orquestador y CLI; DEFINITIONS (qué cuenta cada número)
+  forgejo-snapshot.json  PRs y stars de XCL en git.xcl.st (el repo ya no está en GitHub)
   test/              node --test (SVG con datos vacíos, enormes y hostiles)
 ```
+
+## XCL (Forgejo)
+
+XCL se mudó de GitHub a `https://git.xcl.st/xcl/xcl` y el repo ya no existe en la API de GitHub. Sus PRs y estrellas salen de `forgejo-snapshot.json` (mismo formato que usa el portfolio) y se suman a los PRs ajenos en `groupPullRequests({ extraRepos })`. La instancia pide sesión, así que el snapshot se actualiza a mano: `total`, `merged` y `stars` del repo, más `recent` si en algún momento se pueden leer los títulos de las últimas PRs.
+
+Los commits van por email (`commits.byEmail`): la misma persona commiteó con `hi@gefy.dev`, dos noreply de GitHub y `gena@comidolar.com.ar`, así que se suman todos al contador de commits de GitHub. PRs y estrellas no necesitan esto: se atribuyen a la cuenta, no al email.
 
 ## Uso
 

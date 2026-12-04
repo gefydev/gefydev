@@ -58,6 +58,12 @@ jobs:
           outputs: |
             snake/snake-raw.svg
 
+      - name: Sync Forgejo snapshot (XCL, PRs y stars y commits por email)
+        continue-on-error: true
+        env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+        run: node widgets/scripts/forgejo.mjs
+
       - name: Generate widgets (the 3D and the snake are framed with the glass design)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
