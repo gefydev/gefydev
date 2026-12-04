@@ -27,6 +27,7 @@ test('forgejo: stars, PRs del usuario y commits por email desde la migracion', a
   assert.equal(s.repos[0].merged, 1);
   assert.deepEqual(s.commits.byEmail, { 'hi@gefy.dev': 2, '71671650+gefydev@users.noreply.github.com': 0 });
   assert.equal(s.repos[0].recent.length, 1);
+  assert.deepEqual(s.days, [['2026-12-01', 1], ['2026-12-02', 1]]);
 });
 
 test('forgejo: un error de la API corta y no inventa numeros', async () => {

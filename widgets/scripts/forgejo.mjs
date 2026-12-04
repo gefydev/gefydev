@@ -41,13 +41,17 @@ export async function collectForgejo({ base, owner, name, user, emails = [], sin
   const listEmails = (emails || []).map((e) => String(e).toLowerCase());
   const wanted = new Set(listEmails);
   const byEmail = Object.fromEntries(listEmails.map((e) => [e, 0]));
+  const byDay = new Map();
   for (let page = 1; page <= 20; page++) {
     const res = await get(`/repos/${owner}/${name}/commits?since=${encodeURIComponent(since)}&limit=50&page=${page}`);
     const list = await res.json();
     if (!Array.isArray(list)) throw new Error('lista de commits inesperada');
     for (const c of list) {
       const email = String(c?.commit?.author?.email || '').toLowerCase();
-      if (wanted.has(email) && byEmail[email] !== undefined) byEmail[email] += 1;
+      if (!wanted.has(email) || byEmail[email] === undefined) continue;
+      byEmail[email] += 1;
+      const date = String(c?.commit?.author?.date || c?.commit?.committer?.date || '').slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) byDay.set(date, (byDay.get(date) || 0) + 1);
     }
     const oldest = list.at(-1)?.commit?.author?.date;
     if (list.length < 50 || (oldest && oldest < since)) break;
@@ -59,6 +63,7 @@ export async function collectForgejo({ base, owner, name, user, emails = [], sin
     fetchedAt: new Date().toISOString(),
     emails,
     commits: { window: `desde ${since.slice(0, 10)}`, byEmail, fetchedAt: new Date().toISOString() },
+    days: [...byDay].sort(([a], [b]) => a.localeCompare(b)),
     repos: [{ owner, name, url: `${String(base).replace(/\/+$/, '')}/${owner}/${name}`, stars: repo.stars_count, total: prs.length, merged, open: prs.length - merged, closed: 0, recent }]
   };
 }

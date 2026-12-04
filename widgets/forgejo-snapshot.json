@@ -1,7 +1,7 @@
 {
   "source": "https://git.xcl.st/xcl/xcl",
   "fetchedAt": "2026-11-27T03:37:32.185Z",
-  "note": "XCL ya no esta en GitHub (451). PRs y stars son por cuenta, van unificados solos. Los commits se cuentan por email porque una misma persona commiteo con varios: se suman todos en un solo numero.",
+  "note": "XCL ya no esta en GitHub (451). PRs, stars y commits salen de la API de Forgejo y se refrescan solos en cada corrida de la Action; el avatar va embebido porque la instancia no lo sirve sin sesion. Los commits se cuentan por email y por dia (maximo contra GitHub: los hechos antes de migrar ya estan en GitHub y no se duplican).",
   "emails": [
     "hi@gefy.dev",
     "71671650+gefydev@users.noreply.github.com",
@@ -27,11 +27,33 @@
       "name": "xcl",
       "url": "https://git.xcl.st/xcl/xcl",
       "stars": 8625,
-      "total": 43,
-      "merged": 35,
+      "total": 48,
+      "merged": 39,
       "open": 0,
       "closed": 8,
-      "recent": []
+      "recent": [
+        {
+          "n": 174,
+          "title": "DXC: compute programs are linked with their memory accessors (window switches no longer dominate DXC time)",
+          "state": "merged",
+          "at": "2026-11-25T23:01:59Z"
+        },
+        {
+          "n": 2313,
+          "title": "README: the switches for a bug report's diagnostics",
+          "state": "merged",
+          "at": "2026-11-25T21:36:25Z"
+        },
+        {
+          "n": 2314,
+          "title": "README: the switches for how a title runs",
+          "state": "merged",
+          "at": "2026-11-25T18:21:22Z"
+        }
+      ],
+      "avatarDataUri": "data:image/png;base64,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"
     }
-  ]
+  ],
+  "since": "2026-11-27T00:00:00Z",
+  "days": []
 }

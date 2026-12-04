@@ -91,14 +91,14 @@ Hey there! I'm **Genaro Febbo Yapur**, a Full-Stack developer from Buenos Aires,
 
 ---
 
-### 🧊 3D Contribution Graph & Activity
+### 🗓️ Contribution Calendar & Activity
 
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark) and (max-width: 1011px)" srcset="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/3d-m-dark.svg">
-    <source media="(prefers-color-scheme: light) and (max-width: 1011px)" srcset="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/3d-m-light.svg">
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/3d-dark.svg">
-    <img src="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/3d-light.svg" alt="3D contribution graph of the last 12 months" width="850">
+    <source media="(prefers-color-scheme: dark) and (max-width: 1011px)" srcset="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/calendar-m-dark.svg">
+    <source media="(prefers-color-scheme: light) and (max-width: 1011px)" srcset="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/calendar-m-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/calendar-dark.svg">
+    <img src="https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/calendar-light.svg" alt="Contribution calendar of the last 12 months (GitHub and git.xcl.st)" width="850">
   </picture>
 </div>
 

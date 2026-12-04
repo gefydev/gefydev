@@ -25,6 +25,7 @@ const THEMES = {
     text: '#f2f5ff', text2: '#c9d1ea', text3: '#aab4d4',
     teal: '#45dcde', violet: '#b49cff', blue: '#8cb0ff', pink: '#f9a8d4', fire1: '#ffb972', fire2: '#ff6b8b',
     merged: '#c0a4ff', open: '#62df70', closed: '#ff8a82',
+    cal: ['#222b55', '#0f6e78', '#0db7b9', '#6f9bf5', '#b49cff'],
     hair: ['#ffffff', 0.10],
     gefy: ['#0db7b9', '#7aa2f7', '#a78bfa'],
     plate: ['#222b55', '#10163a'], plateStroke: 0.16,
@@ -43,6 +44,7 @@ const THEMES = {
     text: '#101426', text2: '#3b4364', text3: '#555d80',
     teal: '#07696c', violet: '#5b3bd2', blue: '#2c4cc4', pink: '#be185d', fire1: '#a24408', fire2: '#c2255c',
     merged: '#7239d6', open: '#146c2b', closed: '#b3202b',
+    cal: ['#dfe5fb', '#9fe3e3', '#2fc3c6', '#6a8df0', '#7a55e0'],
     hair: ['#3b3f7a', 0.12],
     gefy: ['#0a8f91', '#3b5bdb', '#6d4fe0'],
     plate: ['#222b55', '#10163a'], plateStroke: 0.16,
@@ -780,17 +782,104 @@ function snakeWidgetM(d, t) {
   return mFinish(c, o, false);
 }
 
+
+/* ───────────── WIDGET: calendario de contribuciones (GitHub + Forgejo) ─────────────
+   Reemplaza el 3D de terceros, que solo lee GitHub: XCL salió de GitHub y sus cuadritos
+   desaparecían. Toma d.calendar, ya unificado por día (máximo de las dos forjas). */
+const CAL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function calendarBody(d, t, c, { x0, top, step, cell, weeks, labelSize = 10, months = true }) {
+  const o = [];
+  const rowH = step;
+  let lastMonth = -1;
+  weeks.forEach((week, i) => {
+    const first = (week || []).find(Boolean);
+    if (first && months) {
+      const m = Number(first.date.slice(5, 7)) - 1;
+      const dom = Number(first.date.slice(8, 10));
+      if (m !== lastMonth && dom <= 7) {
+        lastMonth = m;
+        o.push(tx(r1(x0 + i * step), top - 7, CAL_MONTHS[m], { sz: labelSize, w: 600, fill: c.t.text3 }));
+      } else if (m !== lastMonth) {
+        lastMonth = m;
+      }
+    }
+    week.forEach((day, r) => {
+      if (!day) return;
+      const x = r1(x0 + i * step), y = r1(top + r * rowH);
+      const col = c.t.cal[day.level] || c.t.cal[0];
+      o.push(`<rect x="${x}" y="${y}" width="${r1(cell)}" height="${r1(cell)}" rx="${r1(Math.max(1.5, cell * 0.26))}" fill="${col}"/>`);
+      if (day.level > 0) o.push(`<rect x="${x}" y="${y}" width="${r1(cell)}" height="1" fill="#ffffff" opacity=".22"/>`);
+    });
+  });
+  return o.join('');
+}
+
+function calendarLegend(d, t, x, y, sq) {
+  const o = [];
+  let lx = x;
+  o.push(tx(lx, y, 'Less', { sz: 11.5, fill: t.text3 }));
+  lx += tw('Less', 11.5) + 8;
+  t.cal.forEach((col) => { o.push(`<rect x="${r1(lx)}" y="${r1(y - sq + 2)}" width="${sq}" height="${sq}" rx="3" fill="${col}"/>`); lx += sq + 4; });
+  o.push(tx(lx + 4, y, 'More', { sz: 11.5, fill: t.text3 }));
+  return o.join('');
+}
+
+function calendarWidget(d, t, opts = {}) {
+  const cal = d.calendar || { weeks: [], total: 0 };
+  const weeks = Array.isArray(cal.weeks) ? cal.weeks : [];
+  const W = opts.W || 850; const pad = 32; const innerW = W - pad * 2;
+  const cols = Math.max(1, weeks.length);
+  const step = Math.min(14.4, (innerW + 2.4) / cols);
+  const cell = step - 2.4; const gridW = cols * step - 2.4; const gridH = 7 * step - 2.4;
+  const x0 = pad + (innerW - gridW) / 2;
+  const top = 132; const H = top + gridH + 52;
+  const c = ctx(t, W, H, 'Contribution calendar', `Contribution calendar of the last 12 months: ${cal.total || 0} contributions from GitHub and git.xcl.st`);
+  let o = scene(c, [[W * 0.12, 70, 120, 'violet'], [W * 0.88, H - 60, 150, 'teal'], [W * 0.5, H - 20, 110, 'blue', 0.8]]);
+  o += panel(c, 10, 10, W - 20, H - 20, 20);
+  o += cardHeader(c, 'Contribution Calendar', 'commit', 'last 12 months');
+  const range = cal.from && cal.to ? `${prettyDate(cal.from)} – ${prettyDate(cal.to)}` : '';
+  if (range) o += tx(pad, 86, range, { sz: 11.5, fill: t.text3 });
+  const n = fmt(cal.total || 0);
+  o += `<text x="${W - pad}" y="86" class="s n" font-size="32" font-weight="800" letter-spacing="-1" fill="url(#gefy)" text-anchor="end">${n}</text>`;
+  o += tx(W - pad, 103, 'contributions', { sz: 11.5, w: 600, fill: t.text2, anchor: 'end' });
+  o += calendarBody(d, t, c, { x0, top, step, cell, weeks });
+  o += calendarLegend(d, t, pad, top + gridH + 26, 13);
+  o += sampleTag(c);
+  return finish(c, o);
+}
+
+
+function calendarM(d, t) {
+  const cal = d.calendar || { weeks: [], total: 0 };
+  const weeks = Array.isArray(cal.weeks) ? cal.weeks : [];
+  const cols = Math.max(1, weeks.length);
+  const step = Math.min(6, (MI + 1) / cols);
+  const gridW = cols * step - 1; const gridH = 7 * step - 1;
+  const x0 = MX + (MI - gridW) / 2;
+  const top = 132; const H = top + gridH + 46;
+  const c = ctx(t, MW, H, 'Contribution calendar', `Contribution calendar of the last 12 months: ${cal.total || 0} contributions from GitHub and git.xcl.st`);
+  let o = mFrame(c, H) + mHeader(c, 'Contribution Calendar', mIcon('commit'), 'last 12 months');
+  o += `<text x="${MX}" y="112" class="s n" font-size="36" font-weight="800" letter-spacing="-1" fill="url(#gefy)">${fmt(cal.total || 0)}</text>`;
+  o += tx(MX + tw(fmt(cal.total || 0), 36, { bold: true }) + 10, 96, 'contributions', { sz: 14, w: 700, fill: t.text });
+  o += tx(MX + tw(fmt(cal.total || 0), 36, { bold: true }) + 10, 113, 'GitHub + Forgejo', { sz: 12.5, fill: t.text3 });
+  o += calendarBody(d, t, c, { x0, top, step, cell: step - 1, weeks, months: false });
+  o += calendarLegend(d, t, MX, top + gridH + 22, 10);
+  return mFinish(c, o);
+}
+
 export const embedWidgets = { '3d': activity3d, snake: snakeWidget };
 export const embedMobile = { '3d': activity3dM, snake: snakeWidgetM };
 
-export const widgets = { hero, stack, stats, langs, streak, prs };
+export const widgets = { hero, stack, stats, langs, streak, prs, calendar: calendarWidget };
 export const mobileWidgets = {
   hero: heroM,
   stack: stackM,
   stats: statsM,
   langs: langsM,
   streak: streakM,
-  prs: prsM
+  prs: prsM,
+  calendar: calendarM
 };
 export const THEME_IDS = Object.keys(THEMES);
 

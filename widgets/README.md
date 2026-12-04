@@ -5,24 +5,26 @@ Generador sin dependencias (Node 20+, solo `fetch` y `node:test`) que consulta l
 ```
 widgets/
   config.json        usuario, stack, límites
-  3d-settings.json   paleta de marca (dark/light) para github-profile-3d-contrib
   assets/            logos (simple-icons, CC0)
   src/
     github.js        cliente GraphQL (reintentos, paginación) y fetchProfile
     avatars.js       descarga avatares como data: URI (solo hosts de GitHub, tipos de imagen, <= 12 KB)
-    compute.js       cálculos puros: racha, lenguajes, PRs por repo, stats
+    compute.js       cálculos puros: racha, lenguajes, PRs por repo, stats, calendario (GitHub + Forgejo)
     model.js         arma el contrato de datos del diseño (forma de test/fixtures/sample.json)
-    glass.js         plantillas SVG (hero, stack, prs, stats, langs, streak) + variantes móviles + marco para el 3D y la snake
+    glass.js         plantillas SVG (hero, stack, prs, stats, langs, streak, calendar) + variantes móviles + marco para la snake
     index.js         orquestador y CLI; DEFINITIONS (qué cuenta cada número)
-  forgejo-snapshot.json  PRs y stars de XCL en git.xcl.st (el repo ya no está en GitHub)
+  forgejo-snapshot.json  PRs, stars, avatar y commits por día de XCL en git.xcl.st (el repo ya no está en GitHub)
+  scripts/forgejo.mjs    refresca ese snapshot con la API de Forgejo (lo corre la Action)
   test/              node --test (SVG con datos vacíos, enormes y hostiles)
 ```
 
 ## XCL (Forgejo)
 
-XCL se mudó de GitHub a `https://git.xcl.st/xcl/xcl` y el repo ya no existe en la API de GitHub. Sus PRs y estrellas salen de `forgejo-snapshot.json` (mismo formato que usa el portfolio) y se suman a los PRs ajenos en `groupPullRequests({ extraRepos })`. La instancia pide sesión, así que el snapshot se actualiza a mano: `total`, `merged` y `stars` del repo, más `recent` si en algún momento se pueden leer los títulos de las últimas PRs.
+XCL se mudó de GitHub a `https://git.xcl.st/xcl/xcl` y el repo ya no existe en la API de GitHub. Sus PRs y estrellas salen de `forgejo-snapshot.json` (mismo formato que usa el portfolio) y se suman a los PRs ajenos en `groupPullRequests({ extraRepos })`. La instancia pide sesión: `scripts/forgejo.mjs` la consulta con `FORGEJO_TOKEN` (scope `read:repository`) antes de generar los SVG y reescribe `total`, `merged`, `stars`, los títulos de las últimas PRs y los commits por email y por día. Sin token, o si la API falla, se usa el snapshot versionado y el build no se rompe.
 
-Los commits van por email (`commits.byEmail`): la misma persona commiteó con `hi@gefy.dev`, dos noreply de GitHub y `gena@comidolar.com.ar`, así que se suman todos al contador de commits de GitHub. PRs y estrellas no necesitan esto: se atribuyen a la cuenta, no al email.
+El avatar de XCL va embebido (`avatarDataUri`) porque `/repo-avatars` también pide sesión.
+
+Los commits van por email (`commits.byEmail` / `days`): la misma persona commiteó con `hi@gefy.dev`, dos noreply de GitHub y `gena@comidolar.com.ar`. Para no duplicar, solo se suman los commits hechos en Forgejo desde la migración (los anteriores ya los cuenta GitHub) y en el calendario se toma el máximo por día. PRs y estrellas no necesitan esto: se atribuyen a la cuenta, no al email.
 
 ## Uso
 
@@ -45,19 +47,18 @@ Todos los widgets salen de la misma consulta y de las mismas funciones de `compu
 - **Commits:** públicos de los últimos 12 meses.
 - **Estrellas:** repos públicos propios que no son forks. **Lenguajes:** bytes en esos mismos repos.
 - **Racha:** días consecutivos con alguna contribución; el día en curso sin contribuciones todavía no corta la racha. Coincide con `streak-stats`.
-- **Privados:** PRs, repos, lenguajes y estrellas usan solo repos públicos; nunca aparecen nombres, títulos ni lenguajes privados. No hay PAT: la Action usa solo `GITHUB_TOKEN`. **Excepción conocida:** la racha, el total de contribuciones y el gráfico 3D salen del calendario de contribuciones de GitHub, que incluye contribuciones privadas anonimizadas (solo cantidades, sin nombres) si el perfil tiene activado "Include private contributions on my profile"; es el mismo número que ya muestra el perfil público.
+- **Privados:** PRs, repos, lenguajes y estrellas usan solo repos públicos; nunca aparecen nombres, títulos ni lenguajes privados. No hay PAT: la Action usa solo `GITHUB_TOKEN`. **Excepción conocida:** la racha y el calendario salen del calendario de contribuciones de GitHub, que incluye contribuciones privadas anonimizadas (solo cantidades, sin nombres) si el perfil tiene activado "Include private contributions on my profile"; es el mismo número que ya muestra el perfil público. A ese calendario se le suman, por día, los commits de XCL en Forgejo (máximo entre las dos fuentes, nunca la suma: los commits hechos en GitHub antes de migrar están en las dos).
 
 ## Publicación
 
-`.github/workflows/profile-widgets.yml` corre cada 6 h, a mano (`workflow_dispatch`) y en cada push a `main`: tests, 3D (`github-profile-3d-contrib`, paleta de `3d-settings.json`), snake (`platane/snk`), widgets, y publica todo como un único commit en la rama `widgets-output` (se reescribe cada vez: el historial de `main` no crece). Todas las acciones están fijadas por SHA. Si la generación del 3D o de la snake falla, se conservan los SVG anteriores. El README referencia `https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/...`. El cron solo se activa cuando el workflow está en la rama por defecto. `snake.yml` y la rama `output` quedan obsoletos (la snake ahora se genera acá).
+`.github/workflows/profile-widgets.yml` corre cada 6 h, a mano (`workflow_dispatch`) y en cada push a `main`: tests, snapshot de Forgejo (`scripts/forgejo.mjs`, con `FORGEJO_TOKEN`), snake (`platane/snk`), widgets, y publica todo como un único commit en la rama `widgets-output` (se reescribe cada vez: el historial de `main` no crece). Todas las acciones están fijadas por SHA. Si la snake falla o el snapshot de Forgejo no se puede refrescar, se conservan los SVG y los datos anteriores. El README referencia `https://raw.githubusercontent.com/gefydev/gefydev/widgets-output/...`. El cron solo se activa cuando el workflow está en la rama por defecto. `snake.yml` y la rama `output` quedan obsoletos (la snake ahora se genera acá).
 
-## 3D y snake dentro del marco de vidrio
+## Calendario y snake dentro del marco de vidrio
 
-Son SVG de terceros; se componen en `glass.js` (`3d-*.svg` y `snake-*.svg`, con variante móvil `-m`):
-
-- **3D:** se conservan solo el gráfico isométrico y su paleta (que sale de `3d-settings.json`: niveles teal → azul → violeta, dark y light); el radar y el donut se descartan porque repiten datos que ya tienen sus widgets (y el radar cuenta los PRs de otra forma). El total de contribuciones y la leyenda Less/More se rehacen con el estilo del sistema. En móvil se quitan las animaciones de crecimiento.
+- **Calendario (`calendar-*.svg`):** propio, no de terceros. Toma `d.calendar` (12 meses de días ya unificados de GitHub + Forgejo) y dibuja la grilla de cuadritos con la paleta de marca (5 niveles teal → azul → violeta), meses, total y leyenda Less/More. Reemplaza al 3D de `github-profile-3d-contrib`, que solo leía GitHub y por eso perdía los cuadritos de XCL al salir de GitHub.
+- **Snake (`snake-*.svg`):** SVG de terceros; se conservan su animación y su paleta y se le quitan las animaciones en móvil.
 - **Snake:** se prefijan sus clases y animaciones (`c`, `u`, `s` chocarían con las del marco) y se reemplaza su paleta por la de marca según el tema.
-- Se incrustan en línea (no como `<image>`), porque pesan menos comprimidos: ~8 KB el 3D y ~11 KB la snake (servidos con gzip).
+- La snake se incrusta en línea (no como `<image>`), porque pesa menos comprimida (~11 KB, gzip).
 
 ## Caché de las imágenes
 
