@@ -1,0 +1,37 @@
+{
+  "source": "https://git.xcl.st/xcl/xcl",
+  "fetchedAt": "2026-11-27T03:37:32.185Z",
+  "note": "XCL ya no esta en GitHub (451). PRs y stars son por cuenta, van unificados solos. Los commits se cuentan por email porque una misma persona commiteo con varios: se suman todos en un solo numero.",
+  "emails": [
+    "hi@gefy.dev",
+    "71671650+gefydev@users.noreply.github.com",
+    "gefydev@users.noreply.github.com",
+    "gena@comidolar.com.ar",
+    "bogus-gefydev@xcl.st"
+  ],
+  "commits": {
+    "window": "desde la migracion a Forgejo (2026-11-27)",
+    "byEmail": {
+      "hi@gefy.dev": 0,
+      "71671650+gefydev@users.noreply.github.com": 0,
+      "gefydev@users.noreply.github.com": 0,
+      "gena@comidolar.com.ar": 0,
+      "bogus-gefydev@xcl.st": 0
+    },
+    "fetchedAt": null,
+    "note": "Solo commits hechos en Forgejo. Los 72 de la etapa GitHub (43+28+1) ya los cuenta GitHub; sumarlos aca los duplicaria. Cuando commitees en git.xcl.st, se pone aca el numero por email y se suma solo."
+  },
+  "repos": [
+    {
+      "owner": "xcl",
+      "name": "xcl",
+      "url": "https://git.xcl.st/xcl/xcl",
+      "stars": 8625,
+      "total": 43,
+      "merged": 35,
+      "open": 0,
+      "closed": 8,
+      "recent": []
+    }
+  ]
+}

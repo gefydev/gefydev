@@ -120,3 +120,25 @@ test('stats: usa repos publicos no excluidos y tolera datos faltantes', () => {
   assert.equal(s.reviews, 0);
   assert.equal(computeStats({}).stars, 0);
 });
+
+test('repos de otra forja (Forgejo): suman a los PRs ajenos y no a los propios', () => {
+  const extraRepos = [{ owner: 'xcl', name: 'xcl', stars: 8625, total: 43, merged: 35, recent: [] }];
+  const g = groupPullRequests([pr({ repository: mkRepo('a/b') })], { login: 'me', extraRepos });
+  assert.deepEqual(g.external, { total: 44, merged: 36, open: 0, closed: 8 });
+  assert.equal(g.own.total, 0);
+  assert.equal(g.reposTotal, 2);
+  assert.equal(g.repos[0].owner, 'xcl');
+  assert.deepEqual(g.repos[0].recent, []);
+  assert.equal(g.repos[0].stars, 8625);
+  // un repo sin closed explicito lo deduce de total - merged - open
+  const solo = groupPullRequests([], { login: 'me', extraRepos: [{ owner: 'x', name: 'y', total: 5, merged: 2 }] });
+  assert.deepEqual(solo.external, { total: 5, merged: 2, open: 0, closed: 3 });
+});
+
+test('commits unificados: suma los de otras forjas al contador de GitHub', () => {
+  const base = { user: { login: 'me', contributionsCollection: { totalCommitContributions: 100 } } };
+  assert.equal(computeStats({ ...base, extraCommits: 37 }).commitsLastYear, 137);
+  assert.equal(computeStats({ ...base, extraCommits: 0 }).commitsLastYear, 100);
+  assert.equal(computeStats({ ...base, extraCommits: 'x' }).commitsLastYear, 100);
+  assert.equal(computeStats({ ...base }).commitsLastYear, 100);
+});

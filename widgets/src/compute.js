@@ -77,12 +77,20 @@ export function computeLanguages(repos = [], { top = 6, excludeRepos = [], exclu
 
 const stateOf = (pr) => (pr.merged || pr.state === 'MERGED' ? 'merged' : pr.state === 'OPEN' ? 'open' : 'closed');
 
-export function groupPullRequests(prs = [], { login, maxRepos = 6, lastPerRepo = 3 } = {}) {
+export function groupPullRequests(prs = [], { login, maxRepos = 6, lastPerRepo = 3, extraRepos = [] } = {}) {
   const counts = () => ({ total: 0, merged: 0, open: 0, closed: 0 });
   const external = counts();
   const own = counts();
   const byRepo = new Map();
   const me = String(login || '').toLowerCase();
+  // repos de otra forja (p. ej. XCL en git.xcl.st): ya vienen contados, no hay nodos de PR
+  for (const r of extraRepos) {
+    const c = { total: r.total, merged: r.merged, open: r.open || 0, closed: r.closed ?? r.total - r.merged - (r.open || 0) };
+    external.total += c.total;
+    external.merged += c.merged;
+    external.open += c.open;
+    external.closed += c.closed;
+  }
   for (const pr of prs) {
     const repo = pr?.repository;
     if (!repo?.nameWithOwner || repo.isPrivate) continue;
@@ -108,15 +116,35 @@ export function groupPullRequests(prs = [], { login, maxRepos = 6, lastPerRepo =
     e.prs.push({ n: pr.number, title: String(pr.title ?? ''), state: st, at: pr.createdAt });
     byRepo.set(repo.nameWithOwner, e);
   }
-  const newest = (e) => e.prs.reduce((m, p) => (String(p.at) > m ? String(p.at) : m), '');
-  const all = [...byRepo.values()]
-    .map((e) => ({ ...e, recent: [...e.prs].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, lastPerRepo), newest: newest(e) }))
+  const newest = (e) => (e.prs || e.recent || []).reduce((m, p) => (String(p.at) > m ? String(p.at) : m), '');
+  const extra = extraRepos.map((r) => ({
+    owner: r.owner,
+    name: r.name,
+    language: r.language || null,
+    langColor: r.langColor || null,
+    stars: r.stars ?? null,
+    avatarUrl: r.avatarUrl || null,
+    total: r.total,
+    merged: r.merged,
+    open: r.open || 0,
+    closed: r.closed ?? r.total - r.merged - (r.open || 0),
+    recent: r.recent || []
+  }));
+  const all = [...byRepo.values(), ...extra]
+    .map((e) => {
+      const list = e.recent ?? e.prs ?? [];
+      return {
+        ...e,
+        recent: [...list].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, lastPerRepo),
+        newest: newest(e)
+      };
+    })
     .sort((a, b) => b.merged - a.merged || b.newest.localeCompare(a.newest) || b.total - a.total || `${a.owner}/${a.name}`.localeCompare(`${b.owner}/${b.name}`))
     .map(({ prs: _p, newest: _n, ...rest }) => rest);
   return { external, own, reposTotal: all.length, repos: all.slice(0, Math.max(0, maxRepos)) };
 }
 
-export function computeStats({ user, repos = [], prSummary, streak, excludeRepos = [] }) {
+export function computeStats({ user, repos = [], prSummary, streak, excludeRepos = [], extraCommits = 0 }) {
   const skip = new Set(excludeRepos.map((s) => s.toLowerCase()));
   const own = repos.filter((r) => r && !r.isPrivate && !skip.has(String(r.name).toLowerCase()));
   const cc = user?.contributionsCollection || {};
@@ -127,7 +155,8 @@ export function computeStats({ user, repos = [], prSummary, streak, excludeRepos
     followers: user?.followers?.totalCount ?? 0,
     publicRepos: own.length,
     stars: own.reduce((s, r) => s + (r.stargazerCount || 0), 0),
-    commitsLastYear: cc.totalCommitContributions ?? 0,
+    // GitHub solo ve GitHub: se suma lo commiteado en otras forjas (XCL en git.xcl.st) con los mismos emails
+    commitsLastYear: (cc.totalCommitContributions ?? 0) + (Number.isInteger(extraCommits) && extraCommits > 0 ? extraCommits : 0),
     restrictedContributions: cc.restrictedContributionsCount ?? 0,
     reviews: cc.totalPullRequestReviewContributions ?? 0,
     issues: user?.issues?.totalCount ?? 0,
