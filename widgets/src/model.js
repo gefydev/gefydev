@@ -1,4 +1,4 @@
-export function toGlassData({ cfg, raw, stats, streak, languages, prSummary, avatars = {}, embeds = null, now = new Date() }) {
+export function toGlassData({ cfg, raw, stats, streak, languages, prSummary, calendar, avatars = {}, embeds = null, now = new Date() }) {
   const p = cfg.profile || {};
   const user = raw.user || {};
   return {
@@ -28,6 +28,12 @@ export function toGlassData({ cfg, raw, stats, streak, languages, prSummary, ava
       longest: streak.longest.length,
       longestFrom: streak.longest.start,
       longestTo: streak.longest.end
+    },
+    calendar: {
+      total: calendar?.total ?? 0,
+      from: calendar?.from || null,
+      to: calendar?.to || null,
+      weeks: calendar?.cells || []
     },
     stack: p.stack || [],
     prs: {

@@ -116,7 +116,7 @@ test('readEmbeds: lee los archivos esperados y avisa de los que faltan', () => {
 test('workflow: acciones fijadas por SHA, un solo permiso, sin PAT y checkouts sin credenciales persistentes', () => {
   const y = fs.readFileSync(new URL('../../.github/workflows/profile-widgets.yml', import.meta.url), 'utf8');
   const uses = [...y.matchAll(/uses:\s*(\S+)\s*(#.*)?/g)];
-  assert.ok(uses.length >= 5);
+  assert.ok(uses.length >= 4);
   for (const [, ref, comment] of uses) {
     assert.match(ref, /@[0-9a-f]{40}$/, ref);
     assert.ok(comment, `${ref} sin etiqueta de version`);
@@ -127,7 +127,6 @@ test('workflow: acciones fijadas por SHA, un solo permiso, sin PAT y checkouts s
   assert.equal((y.match(/persist-credentials: false/g) || []).length, 2);
   assert.match(y, /permissions:\n  contents: write\n/);
   assert.equal((y.match(/^\s{2,}\w+: (read|write)$/gm) || []).length, 1);
-  assert.match(y, /SETTING_JSON: widgets\/3d-settings\.json/);
   // solo main puede escribir la rama que muestra el perfil
   assert.match(y, /OUTPUT_BRANCH: \$\{\{ github\.ref == 'refs\/heads\/main' && 'widgets-output' \|\| 'widgets-preview' \}\}/);
   assert.doesNotMatch(y, /\.git" widgets-output/);

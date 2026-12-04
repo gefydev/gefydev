@@ -167,3 +167,49 @@ export function computeStats({ user, repos = [], prSummary, streak, excludeRepos
     contributionsTotal: streak?.total ?? 0
   };
 }
+
+/* ───────────── calendario de contribuciones (GitHub + Forgejo) ───────────── */
+const CAL_DAY = 86_400_000;
+const isoDay = (t) => new Date(t).toISOString().slice(0, 10);
+
+// Un mismo dia puede venir de GitHub y de Forgejo: se toma el mayor, nunca la suma (los commits
+// hechos en GitHub antes de migrar estan en los dos lados).
+export function mergeDays(base = [], extra = []) {
+  const byDate = new Map();
+  for (const d of [...base, ...extra]) {
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(String(d.date || ''))) continue;
+    byDate.set(d.date, Math.max(byDate.get(d.date) || 0, Math.max(0, Number(d.count) || 0)));
+  }
+  return [...byDate].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function computeCalendar(days = [], { now = new Date(), months = 12 } = {}) {
+  const byDate = new Map(mergeDays(days).map((d) => [d.date, d.count]));
+  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  let start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1);
+  start -= new Date(start).getUTCDay() * CAL_DAY; // arranca el domingo anterior
+  const cells = [];
+  let total = 0;
+  for (let t = start; t <= end; t += 7 * CAL_DAY) {
+    const week = [];
+    for (let i = 0; i < 7; i++) {
+      const day = t + i * CAL_DAY;
+      if (day > end) { week.push(null); continue; }
+      const date = isoDay(day);
+      const count = byDate.get(date) || 0;
+      total += count;
+      week.push({ date, count });
+    }
+    cells.push(week);
+  }
+  const peak = Math.max(1, ...cells.flat().filter(Boolean).map((c) => c.count));
+  const level = (n) => (n <= 0 ? 0 : n >= peak * 0.75 ? 4 : n >= peak * 0.5 ? 3 : n >= peak * 0.25 ? 2 : 1);
+  return {
+    cells: cells.map((w) => w.map((c) => (c ? { ...c, level: level(c.count) } : null))),
+    total,
+    peak,
+    from: isoDay(start),
+    to: isoDay(end),
+    months
+  };
+}

@@ -40,15 +40,6 @@ jobs:
         working-directory: widgets
         run: npm test
 
-      - name: Generate 3D contribution graph (palette from widgets/3d-settings.json)
-        id: threed
-        continue-on-error: true
-        uses: yoshi389111/github-profile-3d-contrib@7d95e7d4cdc028dd1e1cbd957d65f35efb12ae39 # v0.9.3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          USERNAME: ${{ github.repository_owner }}
-          SETTING_JSON: widgets/3d-settings.json
-
       - name: Generate contribution snake
         id: snake
         continue-on-error: true
@@ -64,15 +55,15 @@ jobs:
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
         run: node widgets/scripts/forgejo.mjs
 
-      - name: Generate widgets (the 3D and the snake are framed with the glass design)
+      - name: Generate widgets (the calendar and the snake use the glass design)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node widgets/src/index.js --out dist --3d-dir profile-3d-contrib --snake snake/snake-raw.svg
+        run: node widgets/src/index.js --out dist --snake snake/snake-raw.svg
 
-      - name: Keep the previous 3D/snake if their generation failed
+      - name: Keep the previous snake if its generation failed
         run: |
           shopt -s nullglob
-          for f in previous/3d-*.svg previous/snake-*.svg; do
+          for f in previous/snake-*.svg; do
             n=$(basename "$f")
             if [ ! -s "dist/$n" ]; then cp "$f" "dist/$n"; echo "::warning::kept previous $n"; fi
           done

@@ -36,7 +36,7 @@ test('anchos: escritorio <= 850 y movil 340, sin recursos externos ni JS', () =>
 
 test('datos vacios: todo valido y los textos de estado vacio aparecen', () => {
   const { files, model } = build(emptyRaw(), cfg);
-  assert.equal(Object.keys(files).length, 6 * 2 + 6 * 2 + 1);
+  assert.equal(Object.keys(files).length, 7 * 2 + 7 * 2 + 1);
   for (const [name, content] of Object.entries(files)) if (name.endsWith('.svg')) assertWellFormed(content);
   assert.match(files['prs-dark.svg'], /No pull requests yet/);
   assert.match(files['prs-m-light.svg'], /No pull requests yet/);
