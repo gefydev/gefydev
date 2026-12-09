@@ -12,8 +12,8 @@ export const SINCE = '2026-11-27T00:00:00Z';
 
 const isCount = (n) => Number.isInteger(n) && n >= 0;
 
-export async function collectForgejo({ base, owner, name, user, emails = [], since = SINCE, token, fetchImpl = fetch, log = () => {} }) {
-  const api = `${String(base).replace(/\/+$/, '')}/api/v1`;
+export async function collectForgejo({ base, apiBase, owner, name, user, emails = [], since = SINCE, token, fetchImpl = fetch, log = () => {} }) {
+  const api = `${String(apiBase || base).replace(/\/+$/, '')}/api/v1`;
   const get = async (p) => {
     const res = await fetchImpl(`${api}${p}`, { headers: { accept: 'application/json', authorization: `token ${token}` } });
     if (!res.ok) throw new Error(`${p}: HTTP ${res.status}`);
@@ -76,9 +76,10 @@ export async function main({ env = process.env, log = console.log, fetchImpl = f
     prev = JSON.parse(fs.readFileSync(SNAPSHOT, 'utf8'));
   } catch {}
   const base = env.FORGEJO_BASE || 'https://git.xcl.st';
+  const apiBase = env.FORGEJO_API || base;
   const [owner, name] = String(env.FORGEJO_REPO || 'xcl/xcl').split('/');
   try {
-    const snap = await collectForgejo({ base, owner, name, user: env.FORGEJO_USER || 'gefydev', emails: prev.emails || [], since: prev.since || SINCE, token, fetchImpl, log });
+    const snap = await collectForgejo({ base, apiBase, owner, name, user: env.FORGEJO_USER || 'gefydev', emails: prev.emails || [], since: prev.since || SINCE, token, fetchImpl, log });
     fs.writeFileSync(SNAPSHOT, `${JSON.stringify({ ...prev, ...snap }, null, 2)}\n`);
   } catch (error) {
     log(`[forgejo] no se pudo actualizar (${error.message}): se usa el snapshot versionado`);
