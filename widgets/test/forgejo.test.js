@@ -33,3 +33,15 @@ test('forgejo: stars, PRs del usuario y commits por email desde la migracion', a
 test('forgejo: un error de la API corta y no inventa numeros', async () => {
   await assert.rejects(() => collectForgejo({ ...args, emails: [], fetchImpl: async () => reply({ message: 'x' }, 401) }), /401/);
 });
+
+test('collectForgejo lee la API desde apiBase y deja base para los links', async () => {
+  const urls = [];
+  const fetchImpl = async (u) => {
+    urls.push(u);
+    const body = u.includes('/issues') || u.includes('/commits') ? [] : { stars_count: 1 };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  const snap = await collectForgejo({ ...args, apiBase: 'https://datos.gefy.dev', fetchImpl });
+  assert.ok(urls.every((u) => u.startsWith('https://datos.gefy.dev/api/v1/')));
+  assert.equal(snap.repos[0].url, 'https://git.xcl.st/xcl/xcl');
+});

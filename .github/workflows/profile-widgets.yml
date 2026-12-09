@@ -53,6 +53,8 @@ jobs:
         continue-on-error: true
         env:
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          # Caché de solo lectura en Coolify: git.xcl.st desafía con Cloudflare a las IPs de GitHub Actions
+          FORGEJO_API: https://datos.gefy.dev
         run: node widgets/scripts/forgejo.mjs
 
       - name: Generate widgets (the calendar and the snake use the glass design)
