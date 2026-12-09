@@ -45,3 +45,19 @@ test('collectForgejo lee la API desde apiBase y deja base para los links', async
   assert.ok(urls.every((u) => u.startsWith('https://datos.gefy.dev/api/v1/')));
   assert.equal(snap.repos[0].url, 'https://git.xcl.st/xcl/xcl');
 });
+
+test('fusionarConBase suma lo de Forgejo a lo congelado de GitHub y conserva avatar y titulos', async () => {
+  const { fusionarConBase } = await import('../scripts/forgejo.mjs');
+  const prev = { stars: 8625, total: 48, merged: 39, open: 0, closed: 8, avatarDataUri: 'data:x', recent: [{ n: 1, title: 'a', at: '2026-11-25T00:00:00Z' }] };
+  const live = { stars: 3, total: 0, merged: 0, open: 0, closed: 0, recent: [] };
+  const a = fusionarConBase(prev, live);
+  assert.deepEqual([a.stars, a.total, a.merged, a.closed], [8628, 48, 39, 8]);
+  assert.equal(a.avatarDataUri, 'data:x');
+  assert.equal(a.recent.length, 1);
+  // idempotente: correrlo de nuevo sobre el resultado no duplica la base
+  const b = fusionarConBase(a, { ...live, stars: 4 });
+  assert.deepEqual([b.stars, b.total], [8629, 48]);
+  // una PR nueva en Forgejo se suma y aparece primera
+  const c = fusionarConBase(prev, { stars: 3, total: 1, merged: 1, open: 0, closed: 0, recent: [{ n: 9, title: 'nueva', at: '2026-12-10T00:00:00Z' }] });
+  assert.deepEqual([c.total, c.merged, c.recent[0].n], [49, 40, 9]);
+});
