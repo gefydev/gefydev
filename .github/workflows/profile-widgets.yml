@@ -49,6 +49,14 @@ jobs:
           outputs: |
             snake/snake-raw.svg
 
+      # datos.gefy.dev va con el proxy de Cloudflare; Bot Fight Mode desafía a los runners, así que se deja pasar
+      # solo a este runner (regla Allow por IP) mientras dura la lectura y se borra al final.
+      - name: Dejar pasar a este runner por Cloudflare
+        continue-on-error: true
+        env:
+          CF_FIREWALL_TOKEN: ${{ secrets.CF_FIREWALL_TOKEN }}
+        run: .github/scripts/cf-runner-access.sh allow
+
       - name: Sync Forgejo snapshot (XCL, PRs y stars y commits por email)
         continue-on-error: true
         env:
@@ -56,6 +64,13 @@ jobs:
           # Caché de solo lectura en Coolify: git.xcl.st desafía con Cloudflare a las IPs de GitHub Actions
           FORGEJO_API: https://datos.gefy.dev
         run: node widgets/scripts/forgejo.mjs
+
+      - name: Quitar la regla de Cloudflare de este runner
+        if: always()
+        continue-on-error: true
+        env:
+          CF_FIREWALL_TOKEN: ${{ secrets.CF_FIREWALL_TOKEN }}
+        run: .github/scripts/cf-runner-access.sh revoke
 
       - name: Generate widgets (the calendar and the snake use the glass design)
         env:
