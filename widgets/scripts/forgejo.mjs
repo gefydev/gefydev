@@ -68,6 +68,29 @@ export async function collectForgejo({ base, apiBase, owner, name, user, emails 
   };
 }
 
+// XCL vive en dos lugares: lo que quedó en GitHub (repo bloqueado, HTTP 451) y lo nuevo en Forgejo. Lo de GitHub es un
+// valor congelado (`github`, versionado en el snapshot) y a eso se SUMA lo que lee la API de Forgejo; así leer Forgejo
+// nunca pisa las PRs y estrellas de la etapa GitHub. También se conservan el avatar y los últimos títulos.
+export function fusionarConBase(prev, live) {
+  if (!prev) return live;
+  const base = prev.github || { stars: prev.stars || 0, total: prev.total || 0, merged: prev.merged || 0, open: prev.open || 0, closed: prev.closed || 0 };
+  const recent = [...(live.recent || []), ...(prev.recent || [])]
+    .filter((p, i, all) => all.findIndex((q) => q.n === p.n) === i)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    .slice(0, 3);
+  return {
+    ...live,
+    stars: base.stars + live.stars,
+    total: base.total + live.total,
+    merged: base.merged + live.merged,
+    open: base.open + (live.open || 0),
+    closed: base.closed + (live.closed || 0),
+    github: base,
+    recent,
+    avatarDataUri: prev.avatarDataUri ?? live.avatarDataUri
+  };
+}
+
 export async function main({ env = process.env, log = console.log, fetchImpl = fetch } = {}) {
   const token = env.FORGEJO_TOKEN;
   if (!token) return log('[forgejo] sin FORGEJO_TOKEN: se usa el snapshot versionado');
@@ -80,7 +103,8 @@ export async function main({ env = process.env, log = console.log, fetchImpl = f
   const [owner, name] = String(env.FORGEJO_REPO || 'xcl/xcl').split('/');
   try {
     const snap = await collectForgejo({ base, apiBase, owner, name, user: env.FORGEJO_USER || 'gefydev', emails: prev.emails || [], since: prev.since || SINCE, token, fetchImpl, log });
-    fs.writeFileSync(SNAPSHOT, `${JSON.stringify({ ...prev, ...snap }, null, 2)}\n`);
+    const repos = (snap.repos || []).map((r) => fusionarConBase((prev.repos || []).find((p) => p.owner === r.owner && p.name === r.name), r));
+    fs.writeFileSync(SNAPSHOT, `${JSON.stringify({ ...prev, ...snap, repos }, null, 2)}\n`);
   } catch (error) {
     log(`[forgejo] no se pudo actualizar (${error.message}): se usa el snapshot versionado`);
   }
